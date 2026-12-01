@@ -4,6 +4,8 @@
 
 这个仓库提供可以直接运行的交互 Demo。界面和数据模型与正式记忆库保持一致，但仓库内只包含虚构数据，不会连接数据库，也不会读取任何真实聊天。
 
+在线演示：https://q0901an.github.io/nautilus-memory-demo/
+
 > Nautilus 不依赖 cyberboss。cyberboss 只是它可以接入的聊天入口之一。
 
 ## 它解决什么问题
