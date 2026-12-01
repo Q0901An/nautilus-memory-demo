@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <meta name="description" content="Nautilus 本地优先记忆库演示，全部使用虚构数据。" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="记忆库" />
+    <title>Nautilus · 记忆库 Demo</title>
+    <link rel="stylesheet" href="./styles.css?v=18" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true"></div>
+            <div>
+              <div class="brand-title">记忆库</div>
+              <div class="brand-sub" id="stats-line">加载中…</div>
+            </div>
+          </div>
+          <nav class="nav" id="nav">
+            <button class="nav-item active" data-view="timeline">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+              时间轴
+            </button>
+            <button class="nav-item" data-view="status">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 3 10 2-5h7"/></svg>
+              状态
+            </button>
+            <button class="nav-item" data-view="handoff">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h12l4 4v6H4z"/><path d="M4 11h16M9 15h2"/></svg>
+              交接
+            </button>
+            <button class="nav-item" data-view="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/></svg>
+              搜索
+            </button>
+            <button class="nav-item" data-view="memory">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>
+              记忆档案
+            </button>
+            <button class="nav-item" data-view="diary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+              日记
+            </button>
+            <button class="nav-item" data-view="threads">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              线程
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="view active" id="view-timeline">
+          <header class="view-head">
+            <div>
+              <h1>时间轴</h1>
+              <p>按时间往下翻，所有对话都在这里。</p>
+            </div>
+            <div class="date-controls">
+              <input type="date" id="timeline-date" />
+              <button class="ghost-button" id="timeline-date-clear">回到最近</button>
+              <button class="ghost-button" id="timeline-more">再看一段</button>
+            </div>
+          </header>
+          <div class="timeline" id="timeline"></div>
+        </section>
+
+        <section class="view" id="view-search">
+          <header class="view-head">
+            <div>
+              <h1>搜索</h1>
+              <p>搜一件事、一个人、一句话。点结果跳到当天时间轴。</p>
+            </div>
+          </header>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="search-input" type="search" placeholder="试着搜：海边、唱片、灯光" autocomplete="off" />
+          </div>
+          <div class="results" id="search-results"></div>
+        </section>
+
+        <section class="view" id="view-status">
+          <header class="view-head">
+            <div>
+              <h1>状态</h1>
+              <p>连接、checkin，以及底层模型回复前的推理。</p>
+            </div>
+            <div class="date-controls">
+              <button class="ghost-button" id="status-refresh">刷新</button>
+            </div>
+          </header>
+          <div class="status-grid" id="status-grid"></div>
+          <div class="reasoning-head">
+            <div>
+              <h2>回复前的推理</h2>
+              <p class="reasoning-note">演示版只保存经过改写、适合公开查看的推理摘要。</p>
+            </div>
+            <div class="segmented" id="reasoning-filter">
+              <button class="segment active" data-kind="">全部</button>
+              <button class="segment" data-kind="reply">回复</button>
+              <button class="segment" data-kind="checkin">Check-in</button>
+            </div>
+          </div>
+          <div class="reasoning-feed" id="reasoning-feed"></div>
+        </section>
+
+        <section class="view" id="view-handoff">
+          <header class="view-head">
+            <div>
+              <h1>线程交接</h1>
+              <p>新线程或切换线程时，自动接上长期记忆和最近上下文。</p>
+            </div>
+            <button class="ghost-button" id="handoff-refresh">重新生成</button>
+          </header>
+          <div class="handoff-status" id="handoff-status"></div>
+          <pre class="handoff-preview" id="handoff-preview">加载中…</pre>
+        </section>
+
+        <section class="view" id="view-memory">
+          <header class="view-head">
+            <div>
+              <h1>记忆档案</h1>
+              <p>长期记忆仍以原始 markdown 展示。</p>
+            </div>
+            <button class="ghost-button" id="memory-edit">编辑</button>
+          </header>
+          <div class="memory-layout">
+            <div class="memory-list" id="memory-list"></div>
+            <article class="memory-content" id="memory-content"></article>
+          </div>
+        </section>
+
+        <section class="view" id="view-diary">
+          <header class="view-head">
+            <div>
+              <h1>日记</h1>
+              <p>全部日记连续排开，可以跳到某一天。</p>
+            </div>
+            <div class="date-controls">
+              <input type="date" id="diary-date" />
+              <button class="ghost-button" id="diary-jump">跳到这天</button>
+              <button class="ghost-button" id="diary-latest">回到最新</button>
+            </div>
+          </header>
+          <div class="diary-feed" id="diary-feed"></div>
+        </section>
+
+        <section class="view" id="view-threads">
+          <header class="view-head">
+            <div>
+              <h1>线程</h1>
+              <p>每个线程有多少话，最后一句是什么。</p>
+            </div>
+          </header>
+          <div class="thread-layout">
+            <div class="thread-list" id="thread-list"></div>
+            <div class="thread-content" id="thread-content"></div>
+          </div>
+        </section>
+      </main>
+      <footer class="page-foot">
+        <div class="page-foot-inner" id="db-line"></div>
+      </footer>
+    </div>
+    <div class="confirm-backdrop" id="delete-confirm" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-message" hidden>
+      <div class="confirm-panel">
+        <h2 id="delete-confirm-title">删除这条消息？</h2>
+        <p id="delete-confirm-message"></p>
+        <div class="confirm-actions">
+          <button class="ghost-button" id="delete-confirm-cancel" type="button">取消</button>
+          <button class="danger-button" id="delete-confirm-confirm" type="button">删除</button>
+        </div>
+      </div>
+    </div>
+    <script src="./demo-data.js?v=4"></script>
+    <script src="./demo-api.js?v=1"></script>
+    <script src="./app.js?v=23"></script>
+  </body>
+</html>
