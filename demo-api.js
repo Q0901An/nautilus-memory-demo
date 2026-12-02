@@ -1,4 +1,7 @@
 (() => {
+  if (window.NAUTILUS_MODE !== "demo") {
+    return;
+  }
   const seed = window.NAUTILUS_DEMO;
   const originalFetch = window.fetch.bind(window);
   const demoMeta = seed.meta || {};

@@ -1,3 +1,5 @@
+const IS_LOCAL = window.NAUTILUS_MODE === "local";
+
 const state = {
   view: "timeline",
   timelineCursor: "",
@@ -13,6 +15,11 @@ const state = {
   libraryLoading: false,
   libraryKind: "image",
   libraryData: { images: [], files: [] },
+  profile: {
+    userName: "你",
+    assistantName: "Nautilus",
+  },
+  localDataDir: "",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -34,10 +41,9 @@ function escapeHtml(value) {
 }
 
 function roleName(role) {
-  const meta = window.NAUTILUS_DEMO?.meta || {};
   return role === "user"
-    ? String(meta.userName || "Avery")
-    : String(meta.assistantName || "Echo");
+    ? String(state.profile.userName || "你")
+    : String(state.profile.assistantName || "Nautilus");
 }
 
 function threadLabel(threadId) {
@@ -133,6 +139,9 @@ function renderMarkdown(markdown) {
 }
 
 function switchView(view) {
+  if (!isViewAvailable(view)) {
+    return;
+  }
   state.view = view;
   if (location.hash !== `#${view}`) {
     history.replaceState(null, "", `#${view}`);
@@ -145,6 +154,9 @@ function switchView(view) {
   });
   if (view === "search") {
     $("search-input").focus();
+  }
+  if (view === "timeline" && !$("timeline").children.length) {
+    void loadTimeline();
   }
   if (view === "memory" && !state.memoryFiles.length) {
     void loadMemoryFiles();
@@ -165,18 +177,32 @@ function switchView(view) {
   if (view === "library") {
     void loadLibrary();
   }
+  if (view === "local" && IS_LOCAL) {
+    void loadLocalSettings();
+  }
+}
+
+function isViewAvailable(view) {
+  const standardViews = ["timeline", "status", "handoff", "search", "memory", "diary", "threads", "library"];
+  return standardViews.includes(view) || (IS_LOCAL && view === "local");
 }
 
 async function loadStats() {
   try {
     const stats = await fetchJson("/api/stats");
     const scope = state.scopeAll ? stats : stats.companion;
-    if (window.NAUTILUS_DEMO) {
+    state.profile = {
+      userName: String(stats.profile?.userName || state.profile.userName || "你"),
+      assistantName: String(stats.profile?.assistantName || state.profile.assistantName || "Nautilus"),
+    };
+    state.localDataDir = String(stats.dataDir || state.localDataDir || "");
+    if (!IS_LOCAL && window.NAUTILUS_DEMO) {
       $("stats-line").textContent = `Demo · ${scope.messages.toLocaleString("zh-CN")} 条虚构消息 · ${scope.threads} 个虚构线程`;
       $("db-line").textContent = `演示数据，不读取本地记录\n${formatDay(stats.oldest)} 起`;
     } else {
-      $("stats-line").textContent = `${scope.messages.toLocaleString("zh-CN")} 条消息 · ${scope.threads} 个线程`;
-      $("db-line").textContent = `本地索引 · ${(stats.dbSize / 1024 / 1024).toFixed(1)} MB\n${formatDay(stats.oldest)} 起`;
+      $("stats-line").textContent = `仅存本机 · ${scope.messages.toLocaleString("zh-CN")} 条消息 · ${scope.threads} 个线程`;
+      const oldest = stats.oldest ? `${formatDay(stats.oldest)} 起` : "等待导入第一条记录";
+      $("db-line").textContent = `本地索引 · ${(stats.dbSize / 1024 / 1024).toFixed(1)} MB\n${oldest}`;
     }
   } catch {
     $("stats-line").textContent = "索引不可用";
@@ -509,6 +535,38 @@ async function loadStatus() {
   const container = $("status-grid");
   try {
     const data = await fetchJson("/api/status");
+    if (IS_LOCAL) {
+      const newest = data.index?.newest ? formatFullTime(data.index.newest) : "暂无记录";
+      const size = Number(data.storage?.dbSize || 0);
+      container.innerHTML = `
+        <div class="status-card">
+          <div class="status-label">本地服务</div>
+          <div class="status-value"><span class="status-dot ok"></span>运行中</div>
+          <div class="status-detail">pid ${escapeHtml(data.bridge?.pid || "—")}</div>
+        </div>
+        <div class="status-card">
+          <div class="status-label">数据位置</div>
+          <div class="status-value">仅这台电脑</div>
+          <div class="status-detail">${formatBytes(size)} · 不连接云端</div>
+        </div>
+        <div class="status-card">
+          <div class="status-label">资料柜</div>
+          <div class="status-value">${Number(data.library?.images || 0)} 张图片 · ${Number(data.library?.files || 0)} 个文件</div>
+          <div class="status-detail">保存在本机数据目录</div>
+        </div>
+        <div class="status-card">
+          <div class="status-label">记忆索引</div>
+          <div class="status-value">${Number(data.index?.messages || 0).toLocaleString("zh-CN")} 条</div>
+          <div class="status-detail">${data.index?.threads || 0} 个线程 · 最近 ${newest}</div>
+        </div>
+        <div class="status-card">
+          <div class="status-label">存储格式</div>
+          <div class="status-value"><span class="status-dot ok"></span>可备份</div>
+          <div class="status-detail">memory.json + library 文件夹</div>
+        </div>
+      `;
+      return;
+    }
     const bridgeOk = Boolean(data.bridge && data.bridge.running);
     const wsLine = (data.bridge?.recentLog || []).filter((line) => line.includes("qq ws")).slice(-1)[0] || "";
     const wsOk = wsLine.includes("connected") && !wsLine.includes("closed");
@@ -853,7 +911,10 @@ function renderLibrary() {
           <h3 title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
           <p>${formatFullTime(item.modifiedAt)} · ${formatBytes(item.size)}</p>
           <code title="${escapeHtml(item.absolutePath)}">${escapeHtml(item.absolutePath)}</code>
-          <button class="library-copy" type="button" data-copy-path="${escapeHtml(item.absolutePath)}">复制路径</button>
+          <div class="library-card-actions">
+            <button class="library-copy" type="button" data-copy-path="${escapeHtml(item.absolutePath)}">复制路径</button>
+            ${IS_LOCAL ? `<button class="library-delete" type="button" data-relative-path="${escapeHtml(item.relativePath)}">删除</button>` : ""}
+          </div>
         </div>
       </article>
     `).join("");
@@ -872,6 +933,7 @@ function renderLibrary() {
         <a class="ghost-button" href="${libraryAssetUrl(item)}" target="_blank" rel="noopener">打开</a>
         <a class="ghost-button" href="${libraryAssetUrl(item, true)}" download="${escapeHtml(item.name)}">下载</a>
         <button class="ghost-button library-copy" type="button" data-copy-path="${escapeHtml(item.absolutePath)}">复制路径</button>
+        ${IS_LOCAL ? `<button class="danger-button library-delete" type="button" data-relative-path="${escapeHtml(item.relativePath)}">删除</button>` : ""}
       </div>
     </article>
   `).join("");
@@ -894,7 +956,9 @@ async function loadLibrary(force = false) {
       files: Array.isArray(data.files) ? data.files : [],
     };
     state.libraryLoaded = true;
-    $("library-location").textContent = "来自虚构资料柜 · 不主动进入每轮上下文";
+    $("library-location").textContent = IS_LOCAL
+      ? "来自本机资料柜 · 不主动进入每轮上下文"
+      : "来自虚构资料柜 · 不主动进入每轮上下文";
     renderLibrary();
   } catch (error) {
     $("library-content").innerHTML = `<div class="empty">资料柜加载失败：${escapeHtml(error.message || String(error))}</div>`;
@@ -927,7 +991,211 @@ async function copyLibraryPath(button) {
   }
 }
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+    reader.onerror = () => reject(reader.error || new Error("文件读取失败"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadLibraryFiles(files) {
+  if (!IS_LOCAL || !files.length) {
+    return;
+  }
+  const button = $("library-upload");
+  const location = $("library-location");
+  button.disabled = true;
+  let uploaded = 0;
+  try {
+    for (const file of files) {
+      location.textContent = `正在保存 ${file.name}…`;
+      const data = await fileToBase64(file);
+      const response = await fetch("/api/library/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: file.name, mime: file.type, data }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || `HTTP ${response.status}`);
+      }
+      uploaded += 1;
+    }
+    await loadLibrary(true);
+    location.textContent = `已保存 ${uploaded} 个资料到本机`;
+  } catch (error) {
+    location.textContent = `上传失败：${error.message || String(error)}`;
+  } finally {
+    button.disabled = false;
+    $("library-file-input").value = "";
+  }
+}
+
+async function deleteLibraryItem(relativePath) {
+  if (!IS_LOCAL || !relativePath) {
+    return;
+  }
+  if (!window.confirm("从本机资料柜永久删除这个文件？")) {
+    return;
+  }
+  const response = await fetch("/api/library/delete", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ relativePath }),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    window.alert(`删除失败：${result.error || `HTTP ${response.status}`}`);
+    return;
+  }
+  await loadLibrary(true);
+}
+
+async function loadLocalSettings() {
+  if (!IS_LOCAL) {
+    return;
+  }
+  try {
+    const data = await fetchJson("/api/settings");
+    state.profile = {
+      userName: String(data.profile?.userName || "你"),
+      assistantName: String(data.profile?.assistantName || "Nautilus"),
+    };
+    state.localDataDir = String(data.dataDir || "");
+    $("local-user-name").value = state.profile.userName;
+    $("local-assistant-name").value = state.profile.assistantName;
+    $("local-data-path").textContent = state.localDataDir || "未获取";
+  } catch (error) {
+    $("local-settings-status").textContent = `读取失败：${error.message || String(error)}`;
+  }
+}
+
+async function saveLocalSettings() {
+  const status = $("local-settings-status");
+  const profile = {
+    userName: $("local-user-name").value.trim(),
+    assistantName: $("local-assistant-name").value.trim(),
+  };
+  status.textContent = "保存中…";
+  try {
+    const response = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+    state.profile = data.profile;
+    status.textContent = "已保存到本机";
+    await loadStats();
+    if (state.view === "status") {
+      void loadStatus();
+    }
+    if (state.view === "timeline") {
+      state.timelineCursor = "";
+      state.timelineDone = false;
+      await loadTimeline();
+    }
+    if (state.view === "threads") {
+      await loadThreads();
+    }
+    if (state.view === "handoff") {
+      await loadHandoff();
+    }
+    if (state.view === "search" && $("search-input").value.trim()) {
+      await runSearch($("search-input").value);
+    }
+  } catch (error) {
+    status.textContent = `保存失败：${error.message || String(error)}`;
+  }
+}
+
+async function importLocalMessages(file) {
+  if (!IS_LOCAL || !file) {
+    return;
+  }
+  const status = $("local-import-status");
+  status.textContent = "读取中…";
+  try {
+    const text = await file.text();
+    const payload = JSON.parse(text);
+    status.textContent = "导入中…";
+    const response = await fetch("/api/import/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || `HTTP ${response.status}`);
+    }
+    status.textContent = `新增 ${result.added || 0} 条，跳过 ${result.skipped || 0} 条`;
+    state.timelineCursor = "";
+    state.timelineDone = false;
+    await Promise.all([loadStats(), loadTimeline()]);
+  } catch (error) {
+    status.textContent = `导入失败：${error.message || String(error)}`;
+  } finally {
+    $("local-import-input").value = "";
+  }
+}
+
+async function copyLocalDataPath(button) {
+  const value = state.localDataDir;
+  if (!value) {
+    return;
+  }
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = value;
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+    }
+    button.textContent = "已复制";
+    setTimeout(() => { button.textContent = "复制路径"; }, 1400);
+  } catch {
+    button.textContent = "复制失败";
+    setTimeout(() => { button.textContent = "复制路径"; }, 1400);
+  }
+}
+
+function configureLocalMode() {
+  if (!IS_LOCAL) {
+    return;
+  }
+  document.documentElement.dataset.mode = "local";
+  document.title = "Nautilus · 本地记忆库";
+  document.querySelectorAll(".local-only").forEach((element) => {
+    element.hidden = false;
+  });
+  const statusDescription = document.querySelector("#view-status .view-head p");
+  if (statusDescription) {
+    statusDescription.textContent = "本机存储、资料柜和记忆索引状态。";
+  }
+  const reasoningNote = document.querySelector(".reasoning-note");
+  if (reasoningNote) {
+    reasoningNote.textContent = "只保存在这台电脑上；没有记录时保持为空。";
+  }
+}
+
 function bindEvents() {
+  window.addEventListener("hashchange", () => {
+    const requestedView = location.hash.replace(/^#/, "").split("?")[0];
+    if (requestedView && isViewAvailable(requestedView)) {
+      switchView(requestedView);
+    }
+  });
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.addEventListener("click", () => switchView(item.dataset.view));
   });
@@ -939,6 +1207,16 @@ function bindEvents() {
   });
   $("handoff-refresh").addEventListener("click", () => void rebuildHandoff());
   $("library-refresh").addEventListener("click", () => void loadLibrary(true));
+  $("library-upload").addEventListener("click", () => $("library-file-input").click());
+  $("library-file-input").addEventListener("change", (event) => {
+    void uploadLibraryFiles(Array.from(event.target.files || []));
+  });
+  $("local-settings-save").addEventListener("click", () => void saveLocalSettings());
+  $("local-import-button").addEventListener("click", () => $("local-import-input").click());
+  $("local-import-input").addEventListener("change", (event) => {
+    void importLocalMessages(event.target.files?.[0]);
+  });
+  $("local-path-copy").addEventListener("click", (event) => void copyLocalDataPath(event.currentTarget));
   document.querySelectorAll("#library-filter .segment").forEach((segment) => {
     segment.addEventListener("click", () => {
       state.libraryKind = segment.dataset.kind === "file" ? "file" : "image";
@@ -946,9 +1224,14 @@ function bindEvents() {
     });
   });
   $("library-content").addEventListener("click", (event) => {
-    const button = event.target.closest(".library-copy");
-    if (button) {
-      void copyLibraryPath(button);
+    const copyButton = event.target.closest(".library-copy");
+    if (copyButton) {
+      void copyLibraryPath(copyButton);
+      return;
+    }
+    const deleteButton = event.target.closest(".library-delete");
+    if (deleteButton) {
+      void deleteLibraryItem(deleteButton.dataset.relativePath);
     }
   });
   $("library-content").addEventListener("error", (event) => {
@@ -1050,10 +1333,14 @@ function bindEvents() {
 }
 
 async function main() {
+  configureLocalMode();
   bindEvents();
   await loadStats();
+  if (IS_LOCAL) {
+    await loadLocalSettings();
+  }
   const initialView = location.hash.replace(/^#/, "").split("?")[0];
-  if (["timeline", "status", "handoff", "search", "memory", "diary", "threads", "library"].includes(initialView) && initialView !== "timeline") {
+  if (isViewAvailable(initialView) && initialView !== "timeline") {
     switchView(initialView);
   } else {
     await loadTimeline();

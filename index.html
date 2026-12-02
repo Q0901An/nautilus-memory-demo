@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="记忆库" />
     <title>Nautilus · 记忆库 Demo</title>
-    <link rel="stylesheet" href="./styles.css?v=19" />
+    <link rel="stylesheet" href="./styles.css?v=21" />
   </head>
   <body>
     <div class="app">
@@ -54,6 +54,10 @@
             <button class="nav-item" data-view="library">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/><path d="M4 7V5h6l2 2"/></svg>
               资料柜
+            </button>
+            <button class="nav-item local-only" data-view="local" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+              本地数据
             </button>
           </nav>
         </div>
@@ -174,7 +178,11 @@
               <h1>资料柜</h1>
               <p>聊天里的图片和文件单独收在这里，自己随时能找到，不会主动塞进每轮上下文。</p>
             </div>
-            <button class="ghost-button" id="library-refresh">刷新</button>
+            <div class="date-controls">
+              <input id="library-file-input" type="file" multiple hidden />
+              <button class="ghost-button local-only" id="library-upload" hidden>添加资料</button>
+              <button class="ghost-button" id="library-refresh">刷新</button>
+            </div>
           </header>
           <div class="library-toolbar">
             <div class="segmented" id="library-filter">
@@ -184,6 +192,72 @@
             <div class="library-location" id="library-location">正在整理虚构资料柜…</div>
           </div>
           <div class="library-content" id="library-content"></div>
+        </section>
+
+        <section class="view" id="view-local">
+          <header class="view-head">
+            <div>
+              <h1>本地数据</h1>
+              <p>所有内容只保存在这台电脑上，不会上传到 GitHub 或任何云端。</p>
+            </div>
+          </header>
+          <div class="local-grid">
+            <article class="local-panel">
+              <div class="local-panel-head">
+                <div>
+                  <h2>称呼</h2>
+                  <p>用于时间轴、线程和交接内容。</p>
+                </div>
+              </div>
+              <div class="local-form">
+                <label for="local-user-name">你的称呼</label>
+                <input id="local-user-name" type="text" maxlength="60" autocomplete="off" />
+                <label for="local-assistant-name">AI 的称呼</label>
+                <input id="local-assistant-name" type="text" maxlength="60" autocomplete="off" />
+                <div class="local-form-actions">
+                  <button class="primary-button" id="local-settings-save" type="button">保存称呼</button>
+                  <span class="editor-status" id="local-settings-status"></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="local-panel">
+              <div class="local-panel-head">
+                <div>
+                  <h2>导入聊天</h2>
+                  <p>选择符合示例格式的 JSON 文件；重复导入会自动跳过。</p>
+                </div>
+              </div>
+              <div class="local-form-actions">
+                <button class="primary-button" id="local-import-button" type="button">选择 JSON</button>
+                <input id="local-import-input" type="file" accept=".json,application/json" hidden />
+                <a class="ghost-button" href="./examples/messages.example.json" download>下载示例</a>
+                <span class="editor-status" id="local-import-status"></span>
+              </div>
+              <pre class="local-code">{
+  "messages": [{
+    "timestamp": "2026-12-01T20:30:00+08:00",
+    "role": "user",
+    "threadId": "thread-1",
+    "threadTitle": "我的线程",
+    "text": "要保存的话"
+  }]
+}</pre>
+            </article>
+
+            <article class="local-panel local-panel-wide">
+              <div class="local-panel-head">
+                <div>
+                  <h2>数据位置</h2>
+                  <p>备份时复制整个文件夹即可；不要把它提交到公开仓库。</p>
+                </div>
+              </div>
+              <div class="local-path-row">
+                <code id="local-data-path">读取中…</code>
+                <button class="ghost-button" id="local-path-copy" type="button">复制路径</button>
+              </div>
+            </article>
+          </div>
         </section>
       </main>
       <footer class="page-foot">
@@ -200,8 +274,9 @@
         </div>
       </div>
     </div>
-    <script src="./demo-data.js?v=5"></script>
-    <script src="./demo-api.js?v=2"></script>
-    <script src="./app.js?v=24"></script>
+    <script src="./runtime-config.js?v=1"></script>
+    <script src="./demo-data.js?v=6"></script>
+    <script src="./demo-api.js?v=3"></script>
+    <script src="./app.js?v=27"></script>
   </body>
 </html>

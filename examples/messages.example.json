@@ -1,0 +1,18 @@
+{
+  "messages": [
+    {
+      "timestamp": "2026-12-01T20:30:00+08:00",
+      "role": "user",
+      "threadId": "thread-example",
+      "threadTitle": "示例线程",
+      "text": "把今天提到的事情记下来。"
+    },
+    {
+      "timestamp": "2026-12-01T20:30:12+08:00",
+      "role": "assistant",
+      "threadId": "thread-example",
+      "threadTitle": "示例线程",
+      "text": "记住了。这是一条可以导入本地记忆库的示例消息。"
+    }
+  ]
+}
