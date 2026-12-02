@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">窗边小花园</title>
+  <desc id="desc">一张 Demo 用的原创植物插画卡片</desc>
+  <rect width="1200" height="900" fill="#f3eee5"/>
+  <rect x="120" y="90" width="960" height="660" rx="14" fill="#d9e7e1" stroke="#7e8f83" stroke-width="22"/>
+  <path d="M600 90V750 M120 420H1080" stroke="#7e8f83" stroke-width="18"/>
+  <path d="M0 760H1200V900H0Z" fill="#bfa886"/>
+  <path d="M390 760C390 690 355 638 316 600 C390 604 442 654 450 704 C476 614 536 572 590 558 C560 644 530 704 510 760Z" fill="#507a62"/>
+  <path d="M680 760C670 680 690 602 738 540 C756 628 750 700 720 760Z" fill="#6f946e"/>
+  <path d="M790 760C778 690 798 634 840 586 C860 654 852 714 832 760Z" fill="#426753"/>
+  <rect x="320" y="700" width="280" height="144" rx="24" fill="#d17855"/>
+  <rect x="650" y="728" width="270" height="116" rx="20" fill="#6b829b"/>
+  <circle cx="800" cy="490" r="44" fill="#f6cf68"/>
+  <circle cx="758" cy="522" r="30" fill="#f2a9a0"/>
+  <circle cx="860" cy="536" r="34" fill="#f6cf68"/>
+</svg>

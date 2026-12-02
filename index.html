@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="记忆库" />
     <title>Nautilus · 记忆库 Demo</title>
-    <link rel="stylesheet" href="./styles.css?v=18" />
+    <link rel="stylesheet" href="./styles.css?v=19" />
   </head>
   <body>
     <div class="app">
@@ -50,6 +50,10 @@
             <button class="nav-item" data-view="threads">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
               线程
+            </button>
+            <button class="nav-item" data-view="library">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/><path d="M4 7V5h6l2 2"/></svg>
+              资料柜
             </button>
           </nav>
         </div>
@@ -163,6 +167,24 @@
             <div class="thread-content" id="thread-content"></div>
           </div>
         </section>
+
+        <section class="view" id="view-library">
+          <header class="view-head">
+            <div>
+              <h1>资料柜</h1>
+              <p>聊天里的图片和文件单独收在这里，自己随时能找到，不会主动塞进每轮上下文。</p>
+            </div>
+            <button class="ghost-button" id="library-refresh">刷新</button>
+          </header>
+          <div class="library-toolbar">
+            <div class="segmented" id="library-filter">
+              <button class="segment active" data-kind="image">图片 <span class="segment-count" id="library-image-count">0</span></button>
+              <button class="segment" data-kind="file">文件 <span class="segment-count" id="library-file-count">0</span></button>
+            </div>
+            <div class="library-location" id="library-location">正在整理虚构资料柜…</div>
+          </div>
+          <div class="library-content" id="library-content"></div>
+        </section>
       </main>
       <footer class="page-foot">
         <div class="page-foot-inner" id="db-line"></div>
@@ -178,8 +200,8 @@
         </div>
       </div>
     </div>
-    <script src="./demo-data.js?v=4"></script>
-    <script src="./demo-api.js?v=1"></script>
-    <script src="./app.js?v=23"></script>
+    <script src="./demo-data.js?v=5"></script>
+    <script src="./demo-api.js?v=2"></script>
+    <script src="./app.js?v=24"></script>
   </body>
 </html>

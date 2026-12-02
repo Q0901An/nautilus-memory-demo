@@ -268,6 +268,67 @@ window.NAUTILUS_DEMO = {
       ].join("\n")
     }
   ],
+  library: {
+    images: [
+      {
+        name: "quiet-coast.svg",
+        relativePath: "2026-09/quiet-coast.svg",
+        absolutePath: "Nautilus Demo/资料柜/图片/quiet-coast.svg",
+        assetPath: "assets/library/2026-09/quiet-coast.svg",
+        modifiedAt: "2026-09-30T02:48:00+08:00",
+        size: 1486,
+        kind: "image",
+        extension: "svg",
+        mime: "image/svg+xml"
+      },
+      {
+        name: "memory-sketch.svg",
+        relativePath: "2026-09/memory-sketch.svg",
+        absolutePath: "Nautilus Demo/资料柜/图片/memory-sketch.svg",
+        assetPath: "assets/library/2026-09/memory-sketch.svg",
+        modifiedAt: "2026-09-28T21:16:00+08:00",
+        size: 1153,
+        kind: "image",
+        extension: "svg",
+        mime: "image/svg+xml"
+      },
+      {
+        name: "window-garden.svg",
+        relativePath: "2026-09/window-garden.svg",
+        absolutePath: "Nautilus Demo/资料柜/图片/window-garden.svg",
+        assetPath: "assets/library/2026-09/window-garden.svg",
+        modifiedAt: "2026-09-27T17:05:00+08:00",
+        size: 1123,
+        kind: "image",
+        extension: "svg",
+        mime: "image/svg+xml"
+      }
+    ],
+    files: [
+      {
+        name: "weekend-plan.md",
+        relativePath: "2026-09/weekend-plan.md",
+        absolutePath: "Nautilus Demo/资料柜/文件/weekend-plan.md",
+        assetPath: "assets/library/2026-09/weekend-plan.md",
+        modifiedAt: "2026-09-30T02:52:00+08:00",
+        size: 192,
+        kind: "file",
+        extension: "md",
+        mime: "text/markdown; charset=utf-8"
+      },
+      {
+        name: "reading-list.txt",
+        relativePath: "2026-09/reading-list.txt",
+        absolutePath: "Nautilus Demo/资料柜/文件/reading-list.txt",
+        assetPath: "assets/library/2026-09/reading-list.txt",
+        modifiedAt: "2026-09-26T20:40:00+08:00",
+        size: 129,
+        kind: "file",
+        extension: "txt",
+        mime: "text/plain; charset=utf-8"
+      }
+    ]
+  },
   threads: [
     {
       id: "thread-sea",

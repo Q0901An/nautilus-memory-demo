@@ -230,6 +230,13 @@
       return jsonResponse({ ok: true, content: seed.handoff });
     }
 
+    if (method === "GET" && url.pathname === "/api/library") {
+      return jsonResponse({
+        images: clone(seed.library?.images || []),
+        files: clone(seed.library?.files || []),
+      });
+    }
+
     if (method === "GET" && url.pathname === "/api/memory-files") {
       return jsonResponse({ rows: memoryFileRows() });
     }

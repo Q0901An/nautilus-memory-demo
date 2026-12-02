@@ -9,6 +9,10 @@ const state = {
   currentMemoryFile: "",
   currentMemoryContent: "",
   timelineTargetId: "",
+  libraryLoaded: false,
+  libraryLoading: false,
+  libraryKind: "image",
+  libraryData: { images: [], files: [] },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -157,6 +161,9 @@ function switchView(view) {
   }
   if (view === "threads") {
     void loadThreads();
+  }
+  if (view === "library") {
+    void loadLibrary();
   }
 }
 
@@ -793,6 +800,133 @@ async function loadThreadMessages(thread, button) {
   `;
 }
 
+function formatBytes(bytes) {
+  const value = Number(bytes) || 0;
+  if (value < 1024) {
+    return `${value} B`;
+  }
+  const units = ["KB", "MB", "GB"];
+  let size = value / 1024;
+  let unit = units[0];
+  for (let index = 1; index < units.length && size >= 1024; index += 1) {
+    size /= 1024;
+    unit = units[index];
+  }
+  return `${size >= 10 ? size.toFixed(0) : size.toFixed(1)} ${unit}`;
+}
+
+function libraryAssetUrl(item, download = false) {
+  if (item && typeof item === "object" && item.assetPath) {
+    return new URL(item.assetPath, document.baseURI).href;
+  }
+  const relativePath = typeof item === "string" ? item : item?.relativePath;
+  return `/api/library/asset?path=${encodeURIComponent(relativePath || "")}${download ? "&download=1" : ""}`;
+}
+
+function updateLibraryCounts() {
+  $("library-image-count").textContent = String(state.libraryData.images.length);
+  $("library-file-count").textContent = String(state.libraryData.files.length);
+  document.querySelectorAll("#library-filter .segment").forEach((button) => {
+    button.classList.toggle("active", button.dataset.kind === state.libraryKind);
+  });
+}
+
+function renderLibrary() {
+  updateLibraryCounts();
+  const container = $("library-content");
+  const rows = state.libraryKind === "image" ? state.libraryData.images : state.libraryData.files;
+  if (!rows.length) {
+    const label = state.libraryKind === "image" ? "图片" : "文件";
+    container.className = "library-content";
+    container.innerHTML = `<div class="empty">这里还没有${label}。</div>`;
+    return;
+  }
+  if (state.libraryKind === "image") {
+    container.className = "library-content library-image-grid";
+    container.innerHTML = rows.map((item) => `
+      <article class="library-image-card">
+        <a class="library-thumb" href="${libraryAssetUrl(item)}" target="_blank" rel="noopener" aria-label="打开 ${escapeHtml(item.name)}">
+          <img src="${libraryAssetUrl(item)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+          <span class="library-image-fallback">无法预览</span>
+        </a>
+        <div class="library-card-body">
+          <h3 title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+          <p>${formatFullTime(item.modifiedAt)} · ${formatBytes(item.size)}</p>
+          <code title="${escapeHtml(item.absolutePath)}">${escapeHtml(item.absolutePath)}</code>
+          <button class="library-copy" type="button" data-copy-path="${escapeHtml(item.absolutePath)}">复制路径</button>
+        </div>
+      </article>
+    `).join("");
+    return;
+  }
+  container.className = "library-content library-file-list";
+  container.innerHTML = rows.map((item) => `
+    <article class="library-file-row">
+      <div class="library-file-badge" aria-hidden="true">${escapeHtml((item.extension || "FILE").toUpperCase())}</div>
+      <div class="library-file-copy">
+        <h3 title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+        <p>${formatFullTime(item.modifiedAt)} · ${formatBytes(item.size)}</p>
+        <code title="${escapeHtml(item.absolutePath)}">${escapeHtml(item.absolutePath)}</code>
+      </div>
+      <div class="library-file-actions">
+        <a class="ghost-button" href="${libraryAssetUrl(item)}" target="_blank" rel="noopener">打开</a>
+        <a class="ghost-button" href="${libraryAssetUrl(item, true)}" download="${escapeHtml(item.name)}">下载</a>
+        <button class="ghost-button library-copy" type="button" data-copy-path="${escapeHtml(item.absolutePath)}">复制路径</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+async function loadLibrary(force = false) {
+  if (state.libraryLoading || (state.libraryLoaded && !force)) {
+    if (state.libraryLoaded) {
+      renderLibrary();
+    }
+    return;
+  }
+  state.libraryLoading = true;
+  $("library-content").className = "library-content";
+  $("library-content").innerHTML = '<div class="empty">正在整理资料柜…</div>';
+  try {
+    const data = await fetchJson("/api/library");
+    state.libraryData = {
+      images: Array.isArray(data.images) ? data.images : [],
+      files: Array.isArray(data.files) ? data.files : [],
+    };
+    state.libraryLoaded = true;
+    $("library-location").textContent = "来自虚构资料柜 · 不主动进入每轮上下文";
+    renderLibrary();
+  } catch (error) {
+    $("library-content").innerHTML = `<div class="empty">资料柜加载失败：${escapeHtml(error.message || String(error))}</div>`;
+  } finally {
+    state.libraryLoading = false;
+  }
+}
+
+async function copyLibraryPath(button) {
+  const value = button.dataset.copyPath || "";
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = value;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+    }
+    button.textContent = "已复制";
+    setTimeout(() => { button.textContent = "复制路径"; }, 1400);
+  } catch {
+    button.textContent = "复制失败";
+    setTimeout(() => { button.textContent = "复制路径"; }, 1400);
+  }
+}
+
 function bindEvents() {
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.addEventListener("click", () => switchView(item.dataset.view));
@@ -804,6 +938,24 @@ function bindEvents() {
     void loadReasoning();
   });
   $("handoff-refresh").addEventListener("click", () => void rebuildHandoff());
+  $("library-refresh").addEventListener("click", () => void loadLibrary(true));
+  document.querySelectorAll("#library-filter .segment").forEach((segment) => {
+    segment.addEventListener("click", () => {
+      state.libraryKind = segment.dataset.kind === "file" ? "file" : "image";
+      renderLibrary();
+    });
+  });
+  $("library-content").addEventListener("click", (event) => {
+    const button = event.target.closest(".library-copy");
+    if (button) {
+      void copyLibraryPath(button);
+    }
+  });
+  $("library-content").addEventListener("error", (event) => {
+    if (event.target.matches(".library-thumb img")) {
+      event.target.closest(".library-image-card").classList.add("image-failed");
+    }
+  }, true);
   document.querySelectorAll("#reasoning-filter .segment").forEach((segment) => {
     segment.addEventListener("click", () => {
       document.querySelectorAll("#reasoning-filter .segment").forEach((item) => {
@@ -901,7 +1053,7 @@ async function main() {
   bindEvents();
   await loadStats();
   const initialView = location.hash.replace(/^#/, "").split("?")[0];
-  if (["timeline", "status", "handoff", "search", "memory", "diary", "threads"].includes(initialView) && initialView !== "timeline") {
+  if (["timeline", "status", "handoff", "search", "memory", "diary", "threads", "library"].includes(initialView) && initialView !== "timeline") {
     switchView(initialView);
   } else {
     await loadTimeline();

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">傍晚的海边</title>
+  <desc id="desc">一张 Demo 用的原创海边风景卡片</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fc9e8"/>
+      <stop offset="0.58" stop-color="#f1c6a7"/>
+      <stop offset="1" stop-color="#e78e72"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f809e"/>
+      <stop offset="1" stop-color="#1e415a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky)"/>
+  <circle cx="860" cy="280" r="76" fill="#fff2cf" opacity="0.9"/>
+  <path d="M0 466 C210 430 380 502 590 464 C790 428 1000 492 1200 450 V900 H0Z" fill="url(#water)"/>
+  <path d="M0 610 C240 570 350 650 590 606 C830 562 1000 650 1200 604" fill="none" stroke="#d6edf4" stroke-width="12" opacity="0.42"/>
+  <path d="M0 708 C210 670 390 744 620 700 C850 656 1030 734 1200 694" fill="none" stroke="#d6edf4" stroke-width="8" opacity="0.25"/>
+  <path d="M0 785 C315 735 470 835 745 778 C920 742 1070 780 1200 758 V900 H0Z" fill="#d8c5a6"/>
+  <path d="M190 205 C240 185 280 190 322 208" fill="none" stroke="#53616f" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M348 156 C390 139 426 143 465 159" fill="none" stroke="#53616f" stroke-width="6" stroke-linecap="round" opacity="0.4"/>
+</svg>

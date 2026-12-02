@@ -1,6 +1,6 @@
 {
   "name": "nautilus-memory-demo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "description": "A synthetic-data demo of a local-first continuity layer for AI companions.",
   "license": "AGPL-3.0-only",

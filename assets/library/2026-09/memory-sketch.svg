@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">项目草图</title>
+  <desc id="desc">一张 Demo 用的原创项目构思卡片</desc>
+  <rect width="1200" height="900" fill="#eee9df"/>
+  <rect x="110" y="90" width="980" height="720" rx="30" fill="#fffdf7" stroke="#cfc7b8" stroke-width="3"/>
+  <circle cx="250" cy="280" r="86" fill="#ee7b5f"/>
+  <circle cx="485" cy="280" r="86" fill="#f0ba54"/>
+  <circle cx="720" cy="280" r="86" fill="#62a8a2"/>
+  <path d="M335 280H400 M570 280H635" stroke="#47515b" stroke-width="12" stroke-linecap="round"/>
+  <path d="M250 366V480 M485 366V480 M720 366V480" stroke="#8d948f" stroke-width="5" stroke-dasharray="14 12"/>
+  <rect x="190" y="480" width="660" height="120" rx="24" fill="#253a48"/>
+  <text x="520" y="552" text-anchor="middle" fill="#f8f4e9" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="600">memory library</text>
+  <path d="M186 682H1012" stroke="#d6cec0" stroke-width="4"/>
+  <path d="M210 732H560 M210 764H820" stroke="#b9b1a5" stroke-width="10" stroke-linecap="round"/>
+</svg>
