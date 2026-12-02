@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
+const http = require("node:http");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
@@ -60,8 +61,24 @@ async function request(baseUrl, pathname, options) {
   return { response, data };
 }
 
+function requestWithHost(port, pathname, host) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({
+      host: "127.0.0.1",
+      port,
+      path: pathname,
+      headers: { Host: host },
+    }, (response) => {
+      response.resume();
+      response.once("end", () => resolve(response.statusCode));
+    });
+    req.once("error", reject);
+  });
+}
+
 test("local API persists messages, settings, diary, memory, handoff, and library files", async () => {
   const dataDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "nautilus-local-test-"));
+  const externalDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "nautilus-external-test-"));
   const port = await freePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   let server;
@@ -154,6 +171,12 @@ test("local API persists messages, settings, diary, memory, handoff, and library
 
     const traversal = await fetch(`${baseUrl}/api/library/asset?path=${encodeURIComponent("../memory.json")}`);
     assert.equal(traversal.status, 403);
+    await fs.promises.writeFile(path.join(externalDir, "private.txt"), "must not be exposed");
+    await fs.promises.symlink(externalDir, path.join(dataDir, "library", "outside"));
+    const symlinkTraversal = await fetch(`${baseUrl}/api/library/asset?path=${encodeURIComponent("outside/private.txt")}`);
+    assert.equal(symlinkTraversal.status, 403);
+    const rebindingStatus = await requestWithHost(port, "/api/settings", "attacker.example");
+    assert.equal(rebindingStatus, 403);
     const privateFile = await fetch(`${baseUrl}/local-store.js`);
     assert.equal(privateFile.status, 404);
 
@@ -177,5 +200,6 @@ test("local API persists messages, settings, diary, memory, handoff, and library
   } finally {
     await stopServer(server);
     await fs.promises.rm(dataDir, { recursive: true, force: true });
+    await fs.promises.rm(externalDir, { recursive: true, force: true });
   }
 });

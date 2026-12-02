@@ -48,6 +48,19 @@ function json(res, status, payload) {
   res.end(body);
 }
 
+function requestHostIsLocal(req) {
+  const host = String(req.headers.host || "").trim();
+  if (!host) {
+    return false;
+  }
+  try {
+    const hostname = new URL(`http://${host}`).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    return LOOPBACK_HOSTS.has(hostname);
+  } catch {
+    return false;
+  }
+}
+
 async function readJson(req) {
   const chunks = [];
   let size = 0;
@@ -315,6 +328,10 @@ async function main() {
   const store = await createLocalStore({ rootDir: ROOT });
   const server = http.createServer(async (req, res) => {
     try {
+      if (LOOPBACK_HOSTS.has(HOST) && !requestHostIsLocal(req)) {
+        json(res, 403, { error: "invalid host" });
+        return;
+      }
       const url = new URL(req.url, `http://${req.headers.host || `${HOST}:${PORT}`}`);
       if (url.pathname === "/runtime-config.js") {
         const body = Buffer.from('window.NAUTILUS_MODE = "local";\n');

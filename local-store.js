@@ -495,15 +495,17 @@ class LocalStore {
     };
   }
 
-  libraryPath(relativePath) {
+  async libraryPath(relativePath) {
     const normalized = String(relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
-    const candidate = path.resolve(this.libraryDir, normalized);
-    if (!isPathInside(this.libraryDir, candidate) && candidate !== this.libraryDir) {
+    const libraryRoot = await fsp.realpath(this.libraryDir);
+    const candidate = path.resolve(libraryRoot, normalized);
+    const resolved = await fsp.realpath(candidate);
+    if (!isPathInside(libraryRoot, resolved)) {
       const error = new Error("invalid library path");
       error.statusCode = 403;
       throw error;
     }
-    return candidate;
+    return resolved;
   }
 
   async uploadLibrary({ name, data, mime } = {}) {
@@ -548,7 +550,7 @@ class LocalStore {
   }
 
   async deleteLibrary(relativePath) {
-    const target = this.libraryPath(relativePath);
+    const target = await this.libraryPath(relativePath);
     const stat = await fsp.lstat(target);
     if (!stat.isFile()) {
       throw new Error("not a file");
@@ -557,7 +559,7 @@ class LocalStore {
   }
 
   async libraryFile(relativePath) {
-    const target = this.libraryPath(relativePath);
+    const target = await this.libraryPath(relativePath);
     const stat = await fsp.lstat(target);
     if (!stat.isFile()) {
       throw new Error("not a file");
